@@ -12,7 +12,7 @@ const (
 	// MaxDocumentTotalBytes is the cap on the sum of file_size across a
 	// user's non-deleted documents. Users can keep adding docs until this
 	// total is hit.
-	MaxDocumentTotalBytes int64 = 30 * 1024 * 1024 // 30 MiB
+	MaxDocumentTotalBytes int64 = 100 * 1024 * 1024 // 100 MiB
 
 	// MaxImageAnnotationBytes caps decoded screenshot size for image
 	// annotations posted by the extension.
