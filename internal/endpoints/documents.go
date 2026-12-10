@@ -285,6 +285,47 @@ func CreateDocument(c *gin.Context) {
 	c.JSON(http.StatusCreated, formatDocument(document))
 }
 
+// DeleteDocument handles DELETE /api/documents/:id. Documents are owned by
+// their uploader; deleting one removes its stored PDF and releases its quota.
+func DeleteDocument(c *gin.Context) {
+	userIDVal, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		return
+	}
+
+	id, err := strconv.ParseUint(c.Param("id"), 10, 64)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid document ID"})
+		return
+	}
+
+	var document models.Document
+	if err := database.DB.First(&document, id).Error; err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Document not found"})
+		return
+	}
+	if document.UserID != userIDVal.(uint) {
+		c.JSON(http.StatusForbidden, gin.H{"error": "You can only delete your own documents"})
+		return
+	}
+
+	if media.IsR2Available() && document.FileKey != "" {
+		if err := media.DeleteFile(c.Request.Context(), document.FileKey); err != nil {
+			log.Printf("[Documents] Failed to delete file %s for document %d: %v", document.FileKey, document.ID, err)
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete document file"})
+			return
+		}
+	}
+	if err := database.DB.Delete(&document).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete document"})
+		return
+	}
+	_ = feedlog.DeleteEvents(c.Request.Context(), models.FeedEventDocumentUploaded, models.FeedTargetDocument, document.ID)
+
+	c.JSON(http.StatusOK, gin.H{"deleted": true, "id": document.ID})
+}
+
 // GetUserDocuments handles GET /api/users/:username/documents
 func GetUserDocuments(c *gin.Context) {
 	username := c.Param("username")

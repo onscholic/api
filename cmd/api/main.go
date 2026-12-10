@@ -212,6 +212,7 @@ func main() {
 		api.GET("/documents/by-url", middleware.OptionalAuthMiddleware(), endpoints.GetDocumentByURL)
 		api.GET("/documents/:id", middleware.OptionalAuthMiddleware(), endpoints.GetDocument)
 		api.POST("/documents", middleware.AuthMiddleware(), endpoints.CreateDocument)
+		api.DELETE("/documents/:id", middleware.AuthMiddleware(), endpoints.DeleteDocument)
 		api.GET("/users/:username/documents", middleware.OptionalAuthMiddleware(), endpoints.GetUserDocuments)
 
 		// ── Annotation Routes ──
